@@ -1,0 +1,621 @@
+<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ნინუცას ყავის ქვიზი</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&family=Noto+Serif+Georgian:wght@600;800&display=swap">
+<style>
+  /* Layout: one soft card floating over slowly drifting colour blobs; a cup that fills with each answer; confetti and a runaway "no" at the end. */
+  :root {
+    --bg: #F6EEF1;
+    --surface: #FFFFFF;
+    --fg: #2B1A21;
+    --muted: #75606A;
+    --line: #E8D9DF;
+    --accent: #B02A5B;
+    --accent-fg: #FFFFFF;
+    --caramel: #D79A3B;
+    --cup: #5A3426;
+    --blob1: #F2B8CB;
+    --blob2: #F1D19A;
+    --blob3: #C9B3E6;
+    --blob-opacity: 0.55;
+    --ring: rgba(176, 42, 91, 0.4);
+    --shadow: 0 30px 60px -28px rgba(80, 20, 45, 0.35), 0 2px 6px rgba(80, 20, 45, 0.06);
+    --font-display: "Noto Serif Georgian", "Sylfaen", "DejaVu Serif", Georgia, serif;
+    --font-body: "Noto Sans Georgian", "Sylfaen", "DejaVu Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #181014;
+      --surface: #261A20;
+      --fg: #F6EBEF;
+      --muted: #B49BA5;
+      --line: #43313A;
+      --accent: #FF7DA8;
+      --accent-fg: #2B1A21;
+      --caramel: #E8B055;
+      --cup: #C98D6B;
+      --blob1: #7A2A4B;
+      --blob2: #7A5320;
+      --blob3: #4C3A7A;
+      --blob-opacity: 0.45;
+      --ring: rgba(255, 125, 168, 0.4);
+      --shadow: 0 30px 60px -28px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.3);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #181014;
+    --surface: #261A20;
+    --fg: #F6EBEF;
+    --muted: #B49BA5;
+    --line: #43313A;
+    --accent: #FF7DA8;
+    --accent-fg: #2B1A21;
+    --caramel: #E8B055;
+    --cup: #C98D6B;
+    --blob1: #7A2A4B;
+    --blob2: #7A5320;
+    --blob3: #4C3A7A;
+    --blob-opacity: 0.45;
+    --ring: rgba(255, 125, 168, 0.4);
+    --shadow: 0 30px 60px -28px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 1.5rem 2.5rem;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* drifting background */
+  .blobs { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: var(--blob-opacity);
+    will-change: transform;
+  }
+  .b1 { width: 22rem; height: 22rem; background: var(--blob1); top: -6rem; left: -6rem; animation: drift1 22s ease-in-out infinite alternate; }
+  .b2 { width: 20rem; height: 20rem; background: var(--blob2); bottom: -5rem; right: -4rem; animation: drift2 26s ease-in-out infinite alternate; }
+  .b3 { width: 16rem; height: 16rem; background: var(--blob3); top: 40%; left: 55%; animation: drift3 30s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(40vw, 30vh) scale(1.2); } }
+  @keyframes drift2 { to { transform: translate(-35vw, -25vh) scale(1.15); } }
+  @keyframes drift3 { to { transform: translate(-30vw, 20vh) scale(0.85); } }
+
+  .shell { position: relative; z-index: 1; min-height: calc(100vh - 4rem); display: flex; align-items: center; justify-content: center; }
+  .card {
+    width: 100%;
+    max-width: 32rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow);
+    padding: 1.4rem 1.4rem 1.8rem;
+    display: grid;
+    gap: 1.6rem;
+  }
+  @media (min-width: 520px) { .card { padding: 1.8rem 2rem 2.2rem; } }
+
+  /* header */
+  .top { display: flex; align-items: center; gap: 0.9rem; }
+  .cup { width: 3.4rem; height: 3.4rem; flex: none; overflow: visible; }
+  .cup .outline { fill: none; stroke: var(--fg); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .cup .coffee { fill: var(--cup); transition: transform 0.7s cubic-bezier(0.3, 0.8, 0.3, 1); }
+  .cup .steam { fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; opacity: 0; animation: steam 3s ease-in-out infinite; }
+  .cup .steam:nth-of-type(2) { animation-delay: 0.9s; }
+  .cup .steam:nth-of-type(3) { animation-delay: 1.8s; }
+  @keyframes steam {
+    0% { opacity: 0; transform: translateY(6px); }
+    40% { opacity: 0.8; }
+    100% { opacity: 0; transform: translateY(-8px); }
+  }
+  .progress { flex: 1; display: grid; gap: 0.4rem; }
+  .dots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; }
+  .dot { height: 0.3rem; border-radius: 999px; background: var(--line); position: relative; overflow: hidden; }
+  .dot::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.5s ease; }
+  .dot.on::after { transform: scaleX(1); }
+  .step { font-variant-numeric: tabular-nums; font-size: 0.8rem; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; min-height: 1.2em; }
+
+  /* type */
+  h1, h2 { font-family: var(--font-display); font-weight: 800; line-height: 1.18; text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2rem, 8vw, 2.7rem); }
+  h2 { font-size: clamp(1.45rem, 5.5vw, 1.85rem); }
+  p { margin: 0; max-width: 65ch; }
+  .muted { color: var(--muted); }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.1em; color: var(--accent); font-weight: 600; margin: 0; }
+  .note { font-size: 0.85rem; color: var(--muted); min-height: 1.4em; }
+
+  /* screens */
+  .screen { display: grid; gap: 1.2rem; }
+  .screen.enter > * { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .screen.enter > *:nth-child(2) { animation-delay: 0.07s; }
+  .screen.enter > *:nth-child(3) { animation-delay: 0.14s; }
+  .screen.enter > *:nth-child(4) { animation-delay: 0.21s; }
+  .screen.enter > *:nth-child(5) { animation-delay: 0.28s; }
+  .screen.enter > *:nth-child(6) { animation-delay: 0.35s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  button:disabled { cursor: default; opacity: 0.7; }
+
+  .btn {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border: 0;
+    border-radius: 0.9rem;
+    padding: 0.9rem 1.5rem;
+    font-weight: 600;
+    justify-self: start;
+    transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px -10px var(--ring); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn.ghost { background: transparent; color: var(--fg); border: 1.5px solid var(--line); }
+  .btn.ghost:hover:not(:disabled) { box-shadow: none; border-color: var(--accent); }
+
+  /* options */
+  .options { display: grid; gap: 0.7rem; }
+  .opt {
+    text-align: left;
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 0.9rem;
+    padding: 0.95rem 3rem 0.95rem 1.1rem;
+    position: relative;
+    transition: border-color 0.15s, transform 0.15s, background 0.15s;
+    animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .opt:hover { border-color: var(--accent); transform: translateX(4px); }
+  .opt::after {
+    content: "";
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-top: -0.65rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+  }
+  .opt[aria-pressed="true"] { border-color: var(--accent); }
+  .opt[aria-pressed="true"]::after { background: var(--accent); border-color: var(--accent); transform: scale(1.1); }
+
+  /* result */
+  .result { border: 1.5px solid var(--line); border-radius: 1.1rem; padding: 1.3rem; display: grid; gap: 0.7rem; background: var(--bg); }
+  .result .name { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 8vw, 2.8rem); color: var(--accent); line-height: 1.1; margin: 0; }
+  .traits { display: grid; gap: 0.6rem; margin-top: 0.4rem; }
+  .trait { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.8rem; align-items: center; font-size: 0.85rem; }
+  .trait span { color: var(--muted); font-weight: 600; }
+  .bar { height: 0.5rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--caramel), var(--accent)); transition: width 1s cubic-bezier(0.3, 0.8, 0.3, 1) 0.3s; }
+
+  /* the question */
+  .arena { position: relative; min-height: 12rem; }
+  .arena .yes {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform-origin: left center;
+    transform: translateY(-50%) scale(var(--grow, 1));
+    transition: transform 0.3s ease, box-shadow 0.15s, filter 0.15s;
+    animation: ring 2s ease-out infinite;
+  }
+  .arena .yes:hover:not(:disabled) { transform: translateY(-50%) scale(var(--grow, 1)); }
+  .arena .no { position: absolute; transition: left 0.3s cubic-bezier(0.3, 0.8, 0.3, 1.2), top 0.3s cubic-bezier(0.3, 0.8, 0.3, 1.2); }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 var(--ring); } 70%, 100% { box-shadow: 0 0 0 16px rgba(0, 0, 0, 0); } }
+
+  /* done */
+  .tick { width: 3.6rem; height: 3.6rem; }
+  .tick circle { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 160; stroke-dashoffset: 160; animation: draw 0.8s ease forwards; }
+  .tick path { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw 0.5s ease 0.6s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .chip { background: var(--bg); border: 1.5px solid var(--line); border-radius: 999px; padding: 0.55rem 1.1rem; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+  .chip:hover:not(:disabled) { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .msg { background: var(--bg); border: 1.5px dashed var(--line); border-radius: 0.9rem; padding: 1rem 1.1rem; user-select: all; }
+
+  canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blob, .cup .steam, .arena .yes, .tick circle, .tick path { animation: none; }
+    .tick circle, .tick path { stroke-dashoffset: 0; }
+    .screen.enter > *, .opt { animation: none; }
+    .cup .coffee, .dot::after, .bar i, .arena .no, .arena .yes { transition: none; }
+  }
+</style>
+
+<div class="blobs" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div class="shell">
+<main class="card">
+  <header class="top">
+    <svg class="cup" viewBox="0 0 80 80" aria-hidden="true">
+      <defs><clipPath id="cupclip"><path d="M14 26 H56 V50 a14 14 0 0 1 -14 14 H28 a14 14 0 0 1 -14 -14 Z"/></clipPath></defs>
+      <g clip-path="url(#cupclip)"><rect id="coffee" class="coffee" x="10" y="26" width="50" height="42" style="transform: translateY(42px)"/></g>
+      <path class="outline" d="M14 26 H56 V50 a14 14 0 0 1 -14 14 H28 a14 14 0 0 1 -14 -14 Z"/>
+      <path class="outline" d="M56 31 h5 a8 8 0 0 1 0 16 h-6"/>
+      <path class="outline" d="M10 70 H62"/>
+      <path class="steam" d="M26 20 q-4 -5 0 -9"/>
+      <path class="steam" d="M36 20 q-4 -5 0 -9"/>
+      <path class="steam" d="M46 20 q-4 -5 0 -9"/>
+    </svg>
+    <div class="progress">
+      <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      <span class="step" id="step" aria-live="polite">ყავის ტესტი</span>
+    </div>
+  </header>
+
+  <section id="intro" class="screen">
+    <p class="eyebrow">ხუთი კითხვა · ორი წუთი</p>
+    <h1>ნინუცა, რომელი ყავა ხარ?</h1>
+    <p class="muted">პასუხები სწორი ან არასწორი არ არის. ბოლოს ერთ მნიშვნელოვან კითხვასაც დაგისვამ.</p>
+    <button class="btn" id="start" type="button">დავიწყოთ</button>
+  </section>
+
+  <section id="quiz" class="screen" hidden>
+    <h2 id="q"></h2>
+    <div class="options" id="opts"></div>
+  </section>
+
+  <section id="result" class="screen" hidden>
+    <p class="eyebrow">შენი შედეგი</p>
+    <div class="result">
+      <p class="muted">ნინუცა, შენ ხარ</p>
+      <p class="name" id="rname"></p>
+      <p id="rtext"></p>
+      <div class="traits" id="traits"></div>
+    </div>
+    <button class="btn" id="toAsk" type="button">ახლა მთავარი კითხვა</button>
+  </section>
+
+  <section id="ask" class="screen" hidden>
+    <h2>ამ ყავას ჩემთან ერთად დალევ?</h2>
+    <div class="arena" id="arena">
+      <button class="btn yes" id="yes" type="button">კი, წავიდეთ</button>
+      <button class="btn ghost no" id="no" type="button">არა</button>
+    </div>
+    <p class="note" id="hint"></p>
+  </section>
+
+  <section id="done" class="screen" hidden>
+    <svg class="tick" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><path d="M19 31 l8 8 l15 -17"/></svg>
+    <h2>ესე იგი ყავაზე მივდივართ</h2>
+    <p class="muted">აირჩიე, რომელი დღე გიხდება:</p>
+    <div class="chips" id="days"></div>
+    <p class="msg" id="msg"></p>
+    <button class="btn" id="send" type="button"></button>
+    <p class="note" id="status" aria-live="polite"></p>
+  </section>
+</main>
+</div>
+
+<script>
+(function () {
+  var FORMSPREE = "https://formspree.io/f/xkjrandv";
+
+  var QUESTIONS = [
+    { q: "როგორ იწყება შენი დილა?", a: [
+      ["მაღვიძარას სამჯერ ვთიშავ და მერე ვდგები", "l"],
+      ["ადრე ვდგები და უკვე ვიცი, რას გავაკეთებ", "e"],
+      ["დილა არ არსებობს, ყავა არსებობს", "i"] ] },
+    { q: "შაბათ საღამოს რას აირჩევდი?", a: [
+      ["კარგ ფილმს, საბანს და სიჩუმეს", "l"],
+      ["მეგობრებს და ადგილს, სადაც ცოტა ხმაურია", "e"],
+      ["ისეთ ადგილას წასვლას, სადაც აქამდე არ ვყოფილვარ", "i"] ] },
+    { q: "ახალ ადამიანთან პირველი შეხვედრისას როგორი ხარ?", a: [
+      ["ჯერ ვუსმენ და ნელ-ნელა ვიხსნები", "l"],
+      ["პირდაპირი ვარ და მალევე ვამბობ, რასაც ვფიქრობ", "e"],
+      ["ვხუმრობ და ვცდილობ, საუბარი გავამხიარულო", "i"] ] },
+    { q: "რომელი სიტყვა გიხდება მეტად?", a: [
+      ["თბილი", "l"],
+      ["მკვეთრი", "e"],
+      ["მოულოდნელი", "i"] ] },
+    { q: "ყავასთან ერთად რას ამჯობინებ?", a: [
+      ["რაიმე ტკბილს და გრძელ საუბარს", "l"],
+      ["პატარა ფინჯანს და ზუსტ თემას", "e"],
+      ["ყინულს, ჩალას და საუბარს ყველაფერზე", "i"] ] }
+  ];
+
+  var RESULTS = {
+    l: { name: "ლატე", text: "რბილი, თბილი და ისეთი, რომელთანაც დრო შეუმჩნევლად გადის. შენთან ალბათ საათობით შეიძლება ლაპარაკი და არც კი გაიგებ, როგორ გავიდა საღამო." },
+    e: { name: "ესპრესო", text: "პატარა, ძლიერი და ზუსტი. ბევრს არ ლაპარაკობ, მაგრამ რასაც ამბობ, ის რჩება გახსენებად." },
+    i: { name: "ყინულიანი ყავა", text: "თავისუფალი და ცოტა მოულოდნელი. ზაფხულშიც კარგია და ზამთარშიც, დღესაც, ნოემბრის ბოლოს." }
+  };
+  var TRAITS = [["l", "სითბო"], ["e", "სიმკვეთრე"], ["i", "თავისუფლება"]];
+
+  var DAYS = ["ხვალ", "შაბათს", "კვირას", "ცოტა მოგვიანებით"];
+  var DODGE_LINES = [
+    "ღილაკი გაიქცა.",
+    "კიდევ სცადე, ალბათ შემთხვევით დააჭირე.",
+    "ეს ღილაკი დღეს ცუდ ხასიათზეა.",
+    "კი ღილაკი სულ უფრო დიდი ხდება, შენც შეამჩნიე?",
+    "თითქმის დაიჭირე!",
+    "ბოლო შანსი, მერე ღილაკი დანებდება."
+  ];
+  var MAX_DODGES = 7;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var scores = { l: 0, e: 0, i: 0 };
+  var last = "l", idx = 0, dodges = 0, day = DAYS[0], winner = "l", sent = false, mode = FORMSPREE ? "send" : "copy";
+
+  function show(id) {
+    ["intro", "quiz", "result", "ask", "done"].forEach(function (s) {
+      var el = $(s);
+      el.hidden = (s !== id);
+      el.classList.remove("enter");
+      if (s === id) { void el.offsetWidth; el.classList.add("enter"); }
+    });
+  }
+
+  function setProgress(n) {
+    var dots = document.querySelectorAll("#dots .dot");
+    for (var i = 0; i < dots.length; i++) { dots[i].classList.toggle("on", i < n); }
+    $("coffee").style.transform = "translateY(" + Math.round(42 * (1 - n / QUESTIONS.length)) + "px)";
+  }
+
+  function renderQ() {
+    var item = QUESTIONS[idx];
+    $("q").textContent = item.q;
+    $("step").textContent = "კითხვა " + (idx + 1) + " / " + QUESTIONS.length;
+    setProgress(idx);
+    var box = $("opts");
+    box.innerHTML = "";
+    item.a.forEach(function (pair, n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt";
+      b.style.animationDelay = (0.12 + n * 0.08) + "s";
+      b.textContent = pair[0];
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function () {
+        var all = box.querySelectorAll(".opt");
+        for (var i = 0; i < all.length; i++) { all[i].disabled = true; }
+        b.setAttribute("aria-pressed", "true");
+        scores[pair[1]] += 1;
+        last = pair[1];
+        setProgress(idx + 1);
+        setTimeout(next, 420);
+      });
+      box.appendChild(b);
+    });
+    show("quiz");
+  }
+
+  function next() {
+    idx += 1;
+    if (idx < QUESTIONS.length) { renderQ(); } else { finish(); }
+  }
+
+  function finish() {
+    var best = Math.max(scores.l, scores.e, scores.i);
+    winner = scores[last] === best ? last : ["l", "e", "i"].filter(function (k) { return scores[k] === best; })[0];
+    $("rname").textContent = RESULTS[winner].name;
+    $("rtext").textContent = RESULTS[winner].text;
+    $("step").textContent = "შედეგი მზადაა";
+    var t = $("traits");
+    t.innerHTML = "";
+    TRAITS.forEach(function (pair) {
+      var row = document.createElement("div");
+      row.className = "trait";
+      var label = document.createElement("span");
+      label.textContent = pair[1];
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      var fill = document.createElement("i");
+      bar.appendChild(fill);
+      row.appendChild(label);
+      row.appendChild(bar);
+      t.appendChild(row);
+      var pct = Math.min(100, 18 + scores[pair[0]] * 16);
+      setTimeout(function () { fill.style.width = pct + "%"; }, 60);
+    });
+    show("result");
+  }
+
+  /* ---- runaway "no" ---- */
+  var arena = $("arena"), yes = $("yes"), no = $("no");
+
+  function overlap(a, b, pad) {
+    return !(a.right + pad < b.left || a.left - pad > b.right || a.bottom + pad < b.top || a.top - pad > b.bottom);
+  }
+  function placeNo(x, y) { no.style.left = x + "px"; no.style.top = y + "px"; }
+
+  function initAsk() {
+    dodges = 0;
+    yes.style.setProperty("--grow", "1");
+    no.textContent = "არა";
+    $("hint").textContent = "";
+    $("step").textContent = "ბოლო კითხვა";
+    var a = arena.getBoundingClientRect();
+    var b = no.getBoundingClientRect();
+    placeNo(Math.max(0, a.width - b.width), Math.max(0, (a.height - b.height) / 2));
+  }
+
+  function dodge() {
+    if (dodges >= MAX_DODGES) { return; }
+    dodges += 1;
+    var a = arena.getBoundingClientRect();
+    var b = no.getBoundingClientRect();
+    var maxX = Math.max(0, a.width - b.width);
+    var maxY = Math.max(0, a.height - b.height);
+    var y0 = yes.getBoundingClientRect();
+    var curX = parseFloat(no.style.left) || 0;
+    var curY = parseFloat(no.style.top) || 0;
+    var bestX = curX, bestY = curY, tries = 0, ok = false;
+    while (tries < 40 && !ok) {
+      var x = Math.random() * maxX;
+      var y = Math.random() * maxY;
+      var rect = { left: a.left + x, top: a.top + y, right: a.left + x + b.width, bottom: a.top + y + b.height };
+      if (Math.abs(x - curX) + Math.abs(y - curY) > 90 && !overlap(rect, y0, 12)) { bestX = x; bestY = y; ok = true; }
+      tries += 1;
+    }
+    placeNo(bestX, bestY);
+    yes.style.setProperty("--grow", String(Math.min(1.35, 1 + dodges * 0.06)));
+    $("hint").textContent = DODGE_LINES[Math.min(dodges - 1, DODGE_LINES.length - 1)];
+    if (dodges >= MAX_DODGES) {
+      no.textContent = "კარგი, კი";
+      $("hint").textContent = "ღილაკმა დანებდა.";
+    }
+  }
+
+  function agree() {
+    renderDone();
+    show("done");
+    $("step").textContent = "შეთანხმდით";
+    confetti();
+  }
+
+  no.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { dodge(); } });
+  no.addEventListener("pointerdown", function (e) { if (dodges < MAX_DODGES) { e.preventDefault(); dodge(); } });
+  no.addEventListener("focus", function () { dodge(); });
+  no.addEventListener("click", function (e) {
+    if (dodges < MAX_DODGES) { e.preventDefault(); dodge(); return; }
+    agree();
+  });
+  yes.addEventListener("click", agree);
+
+  /* ---- confirmation ---- */
+  function messageText() {
+    return "ყავაზე წამოვალ! შენი ტესტით " + RESULTS[winner].name + " ვარ. დღე: " + day + ".";
+  }
+
+  function renderDone() {
+    var box = $("days");
+    box.innerHTML = "";
+    DAYS.forEach(function (d) {
+      var c = document.createElement("button");
+      c.type = "button";
+      c.className = "chip";
+      c.textContent = d;
+      c.disabled = sent;
+      c.setAttribute("aria-pressed", d === day ? "true" : "false");
+      c.addEventListener("click", function () { day = d; renderDone(); });
+      box.appendChild(c);
+    });
+    $("msg").textContent = messageText();
+    var s = $("send");
+    s.textContent = mode === "send" ? "გამომიგზავნე პასუხი" : "დააკოპირე ტექსტი";
+    s.disabled = sent;
+    if (!sent) { $("status").textContent = mode === "copy" ? "დააკოპირე და მომწერე." : ""; }
+  }
+
+  function selectMsg() {
+    var r = document.createRange();
+    r.selectNodeContents($("msg"));
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+
+  function doCopy() {
+    var fallback = "ტექსტი მონიშნე და ხელით დააკოპირე.";
+    try {
+      navigator.clipboard.writeText(messageText()).then(function () {
+        $("status").textContent = "დაკოპირდა. ახლა ჩემთან ჩასვი და გამომიგზავნე.";
+      }, function () { selectMsg(); $("status").textContent = fallback; });
+    } catch (err) { selectMsg(); $("status").textContent = fallback; }
+  }
+
+  function doSend() {
+    var s = $("send");
+    s.disabled = true;
+    $("status").textContent = "იგზავნება...";
+    fetch(FORMSPREE, {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "ნინუცა",
+        coffee: RESULTS[winner].name,
+        day: day,
+        message: messageText(),
+        _subject: "ნინუცამ თქვა კი"
+      })
+    }).then(function (r) {
+      if (!r.ok) { throw new Error("bad"); }
+      sent = true;
+      renderDone();
+      $("status").textContent = "გაიგზავნა. ახლა შენი პასუხის მოლოდინში ვარ.";
+      $("send").textContent = "გაიგზავნა";
+    }).catch(function () {
+      renderDone();
+      $("status").textContent = "ვერ გაიგზავნა. სცადე თავიდან.";
+    });
+  }
+
+  $("send").addEventListener("click", function () { if (mode === "send") { doSend(); } else { doCopy(); } });
+
+  /* ---- confetti ---- */
+  function confetti() {
+    if (reduced) { return; }
+    var cv = $("fx");
+    var ctx = cv.getContext("2d");
+    if (!ctx) { return; }
+    var dpr = window.devicePixelRatio || 1;
+    var w = window.innerWidth, h = window.innerHeight;
+    cv.width = w * dpr; cv.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var cs = getComputedStyle(document.documentElement);
+    var colors = [cs.getPropertyValue("--accent").trim() || "#B02A5B", cs.getPropertyValue("--caramel").trim() || "#D79A3B", "#F2B8CB", "#C9B3E6", "#FFFFFF"];
+    var parts = [];
+    for (var i = 0; i < 130; i++) {
+      parts.push({
+        x: w / 2 + (Math.random() - 0.5) * 80,
+        y: h * 0.55,
+        vx: (Math.random() - 0.5) * 12,
+        vy: -Math.random() * 14 - 4,
+        s: Math.random() * 6 + 4,
+        r: Math.random() * 6.28,
+        vr: (Math.random() - 0.5) * 0.4,
+        c: colors[i % colors.length]
+      });
+    }
+    var start = null;
+    function frame(t) {
+      if (start === null) { start = t; }
+      var el = t - start;
+      ctx.clearRect(0, 0, w, h);
+      var alive = false;
+      for (var j = 0; j < parts.length; j++) {
+        var p = parts[j];
+        p.vy += 0.35; p.vx *= 0.99;
+        p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        if (p.y < h + 20) { alive = true; }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.r);
+        ctx.globalAlpha = Math.max(0, 1 - el / 3200);
+        ctx.fillStyle = p.c;
+        ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s / 1.6);
+        ctx.restore();
+      }
+      if (alive && el < 3200) { requestAnimationFrame(frame); } else { ctx.clearRect(0, 0, w, h); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---- flow ---- */
+  $("start").addEventListener("click", function () { idx = 0; renderQ(); });
+  $("toAsk").addEventListener("click", function () { show("ask"); initAsk(); });
+
+  show("intro");
+  setProgress(0);
+})();
+</script>
+</html>
